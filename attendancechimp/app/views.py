@@ -5,6 +5,8 @@ Each view corresponds to one URL endpoint.  Views receive an HTTP request,
 interact with the database via models.py, and return an HTTP response.
 """
 
+from random import random
+
 from django.shortcuts import render, redirect
 from django.http import (HttpResponse, HttpResponseForbidden,
                          HttpResponseBadRequest, JsonResponse)
@@ -15,8 +17,9 @@ from datetime import datetime
 import zoneinfo
 import json
 import io
+import string
 
-from .models import Course, InstructorProfile, Lecture, QRCodeUpload, StudentProfile, getUploadsForCourse
+from .models import Course, InstructorProfile, Lecture, QRCodeUpload, StudentProfile, decodeQR, getUploadsForCourse
 
 # from .models import (InstructorProfile, StudentProfile, Course, Enrollment,
 #                      Lecture, QRCodeUpload, is_instructor, is_student,
@@ -158,12 +161,21 @@ def create_Lecture(request):
     if request.user.is_authenticated == False or InstructorProfile.objects.filter(user=request.user).exists() == False:
         return HttpResponse("You are not logged in as an Instructor.", status=401)
     if request.method == "POST":
+        qrdata = request.POST.get("qrdata")
+        if not qrdata: 
+            pool = string.ascii_letters + string.digits
+            qrdata = "".join(random.choices(pool, k=16))
         lecture_name = request.POST.get("choice")
 
         if Course.objects.filter(name=lecture_name).exists() == False:
             return HttpResponse(f"Course {lecture_name} does not exist", status=400)
+
+        if Lecture.objects.filter(qr_identifier=qrdata).exists():
+            return HttpResponse(f"Lecture with QR data {qrdata} already exists", status=400)
+
         lecture = Lecture.objects.create(
             course=Course.objects.get(name=lecture_name),
+            qr_identifier=qrdata,
             date= datetime.now(zoneinfo.ZoneInfo("America/Chicago"))
         )
         return HttpResponse(f"Lecture for course {lecture_name} created successfully", status=200)
@@ -183,11 +195,21 @@ def create_QRCodeUpload(request):
     if request.method == "POST":
         image_upload = request.FILES.get("imageUpload")
         if image_upload:
+            qr = decodeQR(image_upload)
+            qr.seek(0)
+            lecture = None
+            if not qr:
+                lecture = Lecture.objects.filter(qr_identifier=qr).first()
+
             qr_upload = QRCodeUpload.objects.create(
                 student=StudentProfile.objects.get(user=request.user),
                 image=image_upload
+                lecture=lecture
             )
-            return HttpResponse("QR code uploaded successfully", status=200)
+            if not lecture:
+                return JsonResponse({"error": "Invalid QR code"}, status=400)
+            else:
+                return JsonResponse({"status": "ok"}, status=200)
         else:
             return HttpResponse("No image uploaded", status=400)
     else:

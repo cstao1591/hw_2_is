@@ -27,6 +27,8 @@ import string
 import random
 import uuid
 import zoneinfo
+import Image from PIL
+import decode from pyzbar.pyzbar
 
 from django.http import HttpResponse
 
@@ -87,7 +89,7 @@ class Lecture(models.Model):
     """A lecture session for a course with a unique QR code identifier. Each lecture is linked to one course and has a date/time."""
     course = models.ForeignKey(Course, on_delete=models.CASCADE)
     date = models.DateTimeField()
-    qr_identifier = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    qr_identifier = models.CharField(max_length=100, unique=True)
 
 # ---------------------------------------------------------------------------
 # QR Code Upload
@@ -126,4 +128,14 @@ def getUploadsForCourse(course):
         qr_list.append(qr_code)
     return qr_list
 
+def decodeQr(image):
+    try:
+        img = Image.open(image)
+        decoded_objects = decode(img)
+        if len(decoded_objects) == 0:
+            return None
+        return decoded_objects[0].data.decode("utf-8")
+    except Exception as e:
+        logger.error(f"Error decoding QR code: {e}")
+        return None
 
