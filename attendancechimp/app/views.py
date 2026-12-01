@@ -196,15 +196,14 @@ def create_QRCodeUpload(request):
         image_upload = request.FILES.get("imageUpload")
         if image_upload:
             qr = decodeQR(image_upload)
-            qr.seek(0)
+            image_upload.seek(0)
             lecture = None
-            if not qr:
+            if qr:
                 lecture = Lecture.objects.filter(qr_identifier=qr).first()
-
             qr_upload = QRCodeUpload.objects.create(
                 student=StudentProfile.objects.get(user=request.user),
-                image=image_upload
-                lecture=lecture
+                image=image_upload,
+                lecture=lecture,
             )
             if not lecture:
                 return JsonResponse({"error": "Invalid QR code"}, status=400)
