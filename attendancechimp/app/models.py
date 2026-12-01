@@ -21,14 +21,14 @@ import re
 from django.conf.locale import el
 from django.db import models
 from django.contrib.auth.models import User
+from PIL import Image
+from pyzbar.pyzbar import decode
 
 import logging
 import string
 import random
 import uuid
 import zoneinfo
-import Image from PIL
-import decode from pyzbar.pyzbar
 
 from django.http import HttpResponse
 
@@ -128,7 +128,7 @@ def getUploadsForCourse(course):
         qr_list.append(qr_code)
     return qr_list
 
-def decodeQr(image):
+def decodeQR(image):
     try:
         img = Image.open(image)
         decoded_objects = decode(img)
