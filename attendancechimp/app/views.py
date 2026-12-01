@@ -5,8 +5,6 @@ Each view corresponds to one URL endpoint.  Views receive an HTTP request,
 interact with the database via models.py, and return an HTTP response.
 """
 
-from random import random
-
 from django.shortcuts import render, redirect
 from django.http import (HttpResponse, HttpResponseForbidden,
                          HttpResponseBadRequest, JsonResponse)
@@ -18,6 +16,7 @@ import zoneinfo
 import json
 import io
 import string
+import random
 
 from .models import Course, InstructorProfile, Lecture, QRCodeUpload, StudentProfile, decodeQR, getUploadsForCourse
 
